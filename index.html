@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JustGrow Demo Trading</title><meta name="claude:search" content="A demo stock trading app called JustGrow with simulated prices and pretend money. Visitors can log in, view a watchlist and option chain, place buy and sell orders, and try IPO and SIP tools.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--ink:#0d2137;--mut:#66788a;--line:#e3e9ee;--g:#00956a;--r:#d9463b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#08131f;--card:#102133;--ink:#eaf2f8;--mut:#8fa4b8;--line:#1f354b;--g:#2bd39b;--r:#ff756a;color-scheme:dark}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:500 14px Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+#app{max-width:440px;margin:auto;min-height:100vh;padding:calc(16px + env(safe-area-inset-top)) 16px 90px}
+h1{font-size:24px;font-weight:800}h2{font-size:16px;margin:20px 0 8px}
+input{width:100%;padding:13px;margin:6px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:inherit}
+button{font:700 14px Inter,system-ui,sans-serif;cursor:pointer;border:0;border-radius:10px;background:none;color:inherit}
+.btn{width:100%;padding:14px;margin-top:10px;background:var(--g);color:#fff}
+.alt{background:none;border:1px solid var(--g);color:var(--g)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:8px 0}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.list .row{padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.m{color:var(--mut);font-size:12px}.up{color:var(--g)}.dn{color:var(--r)}.right{text-align:right}
+.tabs{display:flex;gap:8px;margin:12px 0}.tabs button{flex:1;padding:10px;border:1px solid var(--line)}.tabs .on{background:var(--ink);color:var(--bg)}
+.b{padding:6px 12px;color:#fff;background:var(--g)}.s{background:var(--r)}
+nav{position:fixed;bottom:0;left:0;right:0;max-width:440px;margin:auto;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav[hidden]{display:none}nav button{flex:1;padding:9px;color:var(--mut);font-size:11px}nav .on{color:var(--g)}nav svg{display:block;margin:0 auto 3px}
+svg.ch{width:100%;height:130px}
+table{width:100%;border-collapse:collapse;text-align:center}td,th{padding:7px 2px;border-bottom:1px solid var(--line)}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-width:440px;margin:auto;background:var(--card);border-radius:20px 20px 0 0;padding:20px;box-shadow:0 0 0 100vmax #0008;display:none;z-index:3;max-height:80vh;overflow:auto}
+#toast{position:fixed;top:calc(12px + env(safe-area-inset-top));left:16px;right:16px;max-width:400px;margin:auto;background:var(--ink);color:var(--bg);padding:12px;border-radius:10px;text-align:center;display:none;z-index:4}
+body{font-weight:400;font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+h1{font-size:22px;font-weight:700;letter-spacing:-.4px}h2{font-size:15px;font-weight:600;margin-top:24px}
+.card{border-radius:10px}.btn{border-radius:8px}.tabs{gap:0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--mut)}.tabs .on{background:none;color:var(--ink);border-color:var(--g)}
+.av{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-weight:700;font-size:13px;flex:none}
+.idx{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.idx button{text-align:left;font-weight:500}.idx .on{border-color:var(--g)}
+.grow{flex:1;min-width:0}.spark{width:64px;height:28px;flex:none}
+#splash{position:fixed;inset:0;background:#0d2137;color:#fff;display:grid;place-content:center;z-index:9;transition:opacity .4s}
+.hero{background:#0d2137;color:#fff;border-radius:14px;padding:18px;margin-top:14px}.hero .m{color:#a9bdd0}.hero b.big{font-size:28px;letter-spacing:-.6px;display:block;margin:2px 0 14px}
+.qa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.qa button{background:var(--card);border:1px solid var(--line);padding:12px 2px;font-size:12px;font-weight:600}.qa svg{display:block;margin:0 auto 6px;color:var(--g)}
+button:active{transform:scale(.98)}input:focus,button:focus-visible{outline:2px solid var(--g);outline-offset:1px}
+:root[data-theme=dark]{--bg:#08131f;--card:#102133;--ink:#eaf2f8;--mut:#8fa4b8;--line:#1f354b;--g:#2bd39b;--r:#ff756a;color-scheme:dark}
+:root[data-theme=light]{--bg:#f3f6f8;--card:#fff;--ink:#0d2137;--mut:#66788a;--line:#e3e9ee;--g:#00956a;--r:#d9463b;color-scheme:light}
+</style></head><body>
+<div id="app"></div><nav id="nav" hidden></nav><div id="sheet"></div><div id="toast" role="status"></div>
+<script>
+const $=id=>document.getElementById(id),v=id=>$(id).value.trim();
+const f=n=>n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const logo=`<div style="display:flex;align-items:center;gap:8px"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#0d2137"/><path d="M8 30l8-8 6 4 9-13" fill="none" stroke="#2bd39b" stroke-width="3.5" stroke-linecap="round"/><path d="M31 13c-8-1-10 3-9 6 6 1 9-1 9-6z" fill="#2bd39b"/></svg><b style="font-size:21px;font-weight:800">Just<span class="up">Grow</span></b></div>`;
+const P={'NIFTY 50':25000,SENSEX:82000,RELIANCE:1480,TCS:3250,HDFCBANK:990,INFY:1620,ICICIBANK:1370,SBIN:970,ITC:405,TATASTEEL:172,BHARTIARTL:2100,WIPRO:265,MARUTI:16400,SUNPHARMA:1750,ADANIENT:2250};
+const open={...P},hist={'NIFTY 50':[],SENSEX:[]};
+for(const k in hist){let x=P[k];for(let i=0;i<50;i++){hist[k].unshift(x);x*=1+(Math.random()-.5)*.0012}}
+const LOT={'NIFTY 50':65,SENSEX:20},STEP={'NIFTY 50':50,SENSEX:100};
+let U={name:'Rahul Sharma',mobile:'9999999999',pass:'demo123',bank:'Demo Bank',acc:'000011112222',ifsc:'DEMO0001234'};
+let D={bal:100000,orders:[],pos:{},ledger:[['Opening demo balance',100000]]};
+let tab='home',idx='NIFTY 50',ptab='pos',T=null,signup={},step=0,otp;
+try{const s=JSON.parse(localStorage.getItem('jg'));if(s){U=s.U;D=s.D}}catch(e){}
+const save=()=>{try{localStorage.setItem('jg',JSON.stringify({U,D}))}catch(e){}};
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',2500)}
+function px(s){if(P[s])return P[s];const m=s.match(/^(.+) (\d+) (CE|PE)$/),S=P[m[1]],K=+m[2];
+return Math.max(0,m[3]=='CE'?S-K:K-S)+S*.006*Math.exp(-(((K-S)/(S*.01))**2))}
+const chg=s=>{const c=(P[s]/open[s]-1)*100;return `<span class="${c<0?'dn':'up'}">${c<0?'':'+'}${c.toFixed(2)}%</span>`};
+/* login and account opening */
+function login(){$('nav').hidden=true;$('app').innerHTML=`${logo}<h1 style="margin-top:36px">Log in</h1><p class="m">Demo login is already filled in</p>
+<input id="lm" inputmode="numeric" placeholder="Mobile number" value="${esc(U.mobile)}"><input id="lp" type="password" placeholder="Password" value="${esc(U.pass)}">
+<button class="btn" onclick="doLogin()">Login</button><button class="btn alt" onclick="step=0;signup={};open_()">Open free demat account</button><p class="m" style="margin-top:20px">Demo app: money and market data are simulated.</p>`}
+function doLogin(){if(v('lm')!==U.mobile||v('lp')!==U.pass)return toast('Wrong mobile number or password');tab='home';render()}
+const F=[['Mobile number',[['mobile','10 digit mobile',/^\d{10}$/,'']],'Send OTP'],
+['Verify your OTP',[['otp','4 digit OTP',/^\d{4}$/,'']],'Verify OTP'],
+['Aadhaar card',[['name','Account holder name',/\S{2}/,''],['aadhaar','12 digit Aadhaar',/^\d{12}$/,'000000000000']],'Continue'],
+['PAN card',[['pan','PAN number',/^[A-Z]{5}\d{4}[A-Z]$/i,'ABCDE1234F']],'Continue'],
+['Bank details',[['bank','Bank name',/\S/,'Demo Bank'],['acc','Account number',/^\d{9,18}$/,'000011112222'],['ifsc','IFSC code',/^[A-Z]{4}0[A-Z0-9]{6}$/i,'DEMO0001234']],'Continue'],
+['Create a password',[['pass','At least 6 characters',/^.{6,}$/,'']],'Open account']];
+function open_(){const s=F[step];$('app').innerHTML=`${logo}<p class="m" style="margin-top:24px">Step ${step+1} of ${F.length}</p><h1>${s[0]}</h1>
+${s[1].map(i=>`<input id="${i[0]}" placeholder="${i[1]}" value="${i[3]}" ${i[0]=='pass'?'type="password"':''}>`).join('')}
+${step==2||step==3?'<p class="m">This is a demo: do not enter a real Aadhaar or PAN.</p>':''}<button class="btn" onclick="next()">${s[2]}</button><button class="btn alt" onclick="login()">Back to login</button>`}
+function next(){for(const i of F[step][1]){const x=v(i[0]);if(!i[2].test(x))return toast('Please check: '+i[1]);signup[i[0]]=x}
+if(step==0){otp=String(1000+Math.random()*9000|0);toast('Demo OTP: '+otp)}
+if(step==1&&signup.otp!==otp)return toast('Wrong OTP. Demo OTP: '+otp);
+if(++step<F.length)return open_();
+const{name,mobile,pass,bank,acc,ifsc}=signup;U={name,mobile,pass,bank,acc,ifsc};D={bal:100000,orders:[],pos:{},ledger:[['Opening demo balance',100000]]};save();login();toast('Account opened. Please log in')}
+/* main screens */
+const icons={home:['Home','M3 11l9-8 9 8v10H3z'],watch:['Watchlist','M5 3h14v18l-7-5-7 5z'],port:['Portfolio','M3 8h18v12H3zM8 8V4h8v4'],acct:['Account','M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c1-8 15-8 16 0']};
+function render(){$('nav').hidden=false;$('nav').innerHTML=Object.entries(icons).map(([k,[n,d]])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';render()"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${d}"/></svg>${n}</button>`).join('');
+const a=$('app');
+if(tab=='home')a.innerHTML=`${logo}<p class="m" style="margin-top:16px">Welcome</p><h1>${esc(U.name)}</h1><div class="tabs">${Object.keys(hist).map(k=>`<button class="${k==idx?'on':''}" onclick="idx='${k}';render()">${k}</button>`).join('')}</div><div id="live"></div>`;
+if(tab=='watch')a.innerHTML=`<h1>Watchlist</h1><p class="m">Top stocks</p><input id="q" placeholder="Search stocks" oninput="live()"><div id="live" class="list"></div>`;
+if(tab=='port')a.innerHTML=`<h1>Portfolio</h1><div class="tabs">${[['pos','Positions'],['ord','Orders']].map(t=>`<button class="${ptab==t[0]?'on':''}" onclick="ptab='${t[0]}';render()">${t[1]}</button>`).join('')}</div><div id="live"></div>`;
+if(tab=='acct')a.innerHTML=`<h1>${esc(U.name)}</h1><p class="m">+91 ${esc(U.mobile)}</p><div class="card"><p class="m">Available balance</p><h1>₹${f(D.bal)}</h1></div><div class="list">${['Add funds','Withdrawal','Bank details','Terms and conditions','Brokerage and charges','Statement'].map((n,i)=>`<button class="row" onclick="page(${i})"><span>${n}</span><span>›</span></button>`).join('')}</div><button class="btn alt" onclick="close_();login()">Logout</button>`;
+live()}
+function live(){const L=$('live');if(!L)return;
+if(tab=='home'){const h=hist[idx],lo=Math.min(...h),hi=Math.max(...h),pts=h.map((y,i)=>`${i*360/(h.length-1)},${120-(y-lo)/(hi-lo||1)*110}`).join(' '),atm=Math.round(P[idx]/STEP[idx])*STEP[idx],col=P[idx]<open[idx]?'var(--r)':'var(--g)';
+L.innerHTML=`<div class="card"><h1>${f(P[idx])}</h1>${chg(idx)} <span class="m">simulated live</span><svg class="ch" viewBox="0 0 360 130" preserveAspectRatio="none"><polygon points="0,130 ${pts} 360,130" fill="${col}" opacity=".12"/><polyline points="${pts}" fill="none" stroke="${col}" stroke-width="2"/></svg></div>
+<h2>Option chain</h2><p class="m">Tap a price to trade. Lot size ${LOT[idx]}</p><div class="card"><table><tr class="m"><th>Call (CE)</th><th>Strike</th><th>Put (PE)</th></tr>${[-3,-2,-1,0,1,2,3].map(n=>{const k=atm+n*STEP[idx],b=t=>`<button class="${t=='CE'?'up':'dn'}" style="padding:4px 14px" onclick="trade('${idx} ${k} ${t}')">${f(px(idx+' '+k+' '+t))}</button>`;return `<tr><td>${b('CE')}</td><td><b>${k}</b>${n?'':'<div class="m">ATM</div>'}</td><td>${b('PE')}</td></tr>`}).join('')}</table></div>`}
+if(tab=='watch'){const q=v('q').toUpperCase(),l=Object.keys(P).slice(2).filter(s=>s.includes(q));
+L.innerHTML=l.map(s=>`<button class="row" onclick="trade('${s}')"><span><b>${s}</b><div class="m">NSE</div></span><span class="right"><b>₹${f(P[s])}</b><div>${chg(s)}</div></span></button>`).join('')||'<p class="card">No stock found. Try another name.</p>'}
+if(tab=='port'){if(ptab=='ord'){L.innerHTML=`<div class="list">${D.orders.map(o=>`<div class="row"><span><b class="${o.side=='BUY'?'up':'dn'}">${o.side}</b> ${o.s}<div class="m">${o.t}</div></span><span class="right">${o.q} × ₹${f(o.p)}<div class="m">Executed</div></span></div>`).join('')||'<p class="card">No orders yet. Place your first trade from the Watchlist.</p>'}</div>`;return}
+let total=0;const rows=Object.entries(D.pos).map(([s,p])=>{const pl=(px(s)-p.avg)*p.q+p.real;total+=pl;return `<div class="card"><div class="row"><b>${s}</b><b class="${pl<0?'dn':'up'}">${pl<0?'−':'+'}₹${f(Math.abs(pl))}</b></div><div class="row m"><span>Qty ${p.q} at ₹${f(p.avg)}</span><span>LTP ₹${f(px(s))}</span></div>${p.q?`<button class="b s" style="margin-top:8px" onclick="trade('${s}')">Exit / trade</button>`:'<span class="m">Closed</span>'}</div>`}).join('');
+L.innerHTML=`<div class="card"><p class="m">Total profit / loss (before charges)</p><h1 class="${total<0?'dn':'up'}">${total<0?'−':'+'}₹${f(Math.abs(total))}</h1></div>${rows||'<p class="card">No positions yet. Stocks you buy will appear here.</p>'}`}}
+/* buy sell and account sheets */
+function sheet(h){const s=$('sheet');s.innerHTML=h+'<button class="btn alt" onclick="close_()">Close</button>';s.style.display='block'}
+function close_(){$('sheet').style.display='none';T=null}
+function trade(s){const lot=LOT[s.replace(/ \d+ (CE|PE)$/,'')]||1;sheet(`<h2 style="margin:0">${s}</h2><h1 id="tp">₹${f(px(s))}</h1><p class="m">Quantity${lot>1?' (lots, 1 lot = '+lot+')':''}</p><input id="qty" type="number" min="1" value="1"><div class="row"><button class="btn" onclick="order('BUY',${lot})">Buy</button><button class="btn" style="background:var(--r)" onclick="order('SELL',${lot})">Sell</button></div>`);T=s}
+function order(side,lot){const n=+v('qty');if(!Number.isInteger(n)||n<1)return toast('Enter a valid quantity');
+const s=T,q=n*lot,p=+px(s).toFixed(2),val=q*p,fee=20,x=D.pos[s]||{q:0,avg:0,real:0};
+if(side=='BUY'){if(val+fee>D.bal)return toast('Low balance. Please add funds');x.avg=(x.avg*x.q+val)/(x.q+q);x.q+=q;D.bal-=val+fee}
+else{if(q>x.q)return toast('You only hold quantity: '+x.q+'');if(D.bal+val<fee)return toast('Low balance');x.real+=(p-x.avg)*q;x.q-=q;D.bal+=val-fee}
+D.pos[s]=x;D.orders.unshift({s,side,q,p,t:new Date().toLocaleString('en-IN')});D.ledger.unshift([side+' '+s,side=='BUY'?-val:val],['Brokerage',-fee]);save();close_();render();toast(side+' order placed')}
+function page(i){const amt=(w)=>`<h2 style="margin:0">${w?'Withdrawal':'Add funds'}</h2><p class="m">Balance ₹${f(D.bal)}</p><input id="amt" type="number" placeholder="Amount (₹)"><button class="btn" onclick="fund(${w})">${w?'Withdraw':'Add funds'}</button>`;
+sheet([()=>amt(0),()=>amt(1),()=>`<h2>Bank details</h2><p>${esc(U.bank)}<br>A/C XXXX${esc(U.acc.slice(-4))}<br>IFSC ${esc(U.ifsc.toUpperCase())}</p>`,
+()=>'<h2>Terms and conditions</h2><p>This is only a demo app. No real trade, payment or investment takes place. Prices are computer generated. This app is not connected to any exchange or SEBI-registered broker.</p>',
+()=>'<h2>Brokerage and charges</h2><p>Account opening: ₹0<br>Per executed order: ₹20<br>Adding and withdrawing funds: ₹0</p><p class="m">Demo rates. Taxes not included.</p>',
+()=>'<h2>Statement</h2><div class="list">'+D.ledger.map(l=>`<div class="row"><span>${l[0]}</span><b class="${l[1]<0?'dn':'up'}">${l[1]<0?'−':'+'}₹${f(Math.abs(l[1]))}</b></div>`).join('')+'</div>'][i]())}
+function fund(w){const n=+v('amt');if(!(n>0))return toast('Enter a valid amount');if(w&&n>D.bal)return toast('Not enough balance');D.bal+=w?-n:n;D.ledger.unshift([w?'Withdrawal':'Fund added',w?-n:n]);save();close_();render();toast(w?'Withdrawal done':'Funds added')}
+setInterval(()=>{for(const k in P)P[k]*=1+(Math.random()-.5)*(hist[k]?.0006:.002);for(const k in hist){hist[k].push(P[k]);hist[k].shift()}
+if(T)$('tp').textContent='₹'+f(px(T));if(!$('nav').hidden&&tab!='acct')live()},1500);
+const SH={};for(const k of Object.keys(P).slice(2)){let x=P[k];SH[k]=[];for(let i=0;i<40;i++){SH[k].unshift(x);x*=1+(Math.random()-.5)*.004}}
+function line(a,c,w,ht){const lo=Math.min(...a),hi=Math.max(...a);return `<svg class="${c}" viewBox="0 0 ${w} ${ht}" preserveAspectRatio="none" fill="none" stroke="${a.at(-1)<a[0]?'var(--r)':'var(--g)'}" stroke-width="1.6"><polyline points="${a.map((y,i)=>i*w/(a.length-1)+','+(ht-2-(y-lo)/(hi-lo||1)*(ht-4))).join(' ')}"/></svg>`}
+const row=s=>`<button class="row" onclick="trade('${s}')">${badge(s)}<span class="grow"><b>${s}</b><div class="m">NSE</div></span>${line(SH[s],'spark',64,28)}<span class="right" style="width:92px"><b>₹${f(P[s])}</b><div>${chg(s)}</div></span></button>`;
+let filt='All';
+const baseRender=render,baseLive=live,baseTrade=trade,baseOrder=order;
+render=function(){baseRender();const a=$('app');
+if(tab=='home'){a.innerHTML=`<div class="row">${logo}<button class="av" aria-label="Account" onclick="tab='acct';render()">${esc(U.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</button></div><p class="m" style="margin-top:18px">Welcome back</p><h1>${esc(U.name)}</h1><div id="ix" class="idx"></div><div class="card row"><span><span class="m">Available to trade</span><div><b>₹${f(D.bal)}</b></div></span><button class="b" onclick="page(0)">Add funds</button></div><div id="live"></div><div id="mv" class="list"></div>`;live()}
+if(tab=='watch'){$('live').insertAdjacentHTML('beforebegin',`<div class="tabs">${['All','My list','Gainers','Losers'].map(n=>`<button class="${n==filt?'on':''}" onclick="filt='${n}';render()">${n}</button>`).join('')}</div>`);live()}};
+live=function(){if(!$('live'))return;
+if(tab=='watch'){const q=v('q').toUpperCase();$('live').innerHTML=Object.keys(SH).filter(s=>s.includes(q)&&(filt=='All'||(filt=='My list'?(D.fav||[]).includes(s):(P[s]>=open[s])==(filt=='Gainers')))).map(row).join('')||'<p class="card">No stocks in this filter.</p>';return}
+baseLive();
+if(tab=='home'&&$('ix')){$('ix').innerHTML=Object.keys(hist).map(k=>`<button class="card ${k==idx?'on':''}" onclick="idx='${k}';render()"><span class="m">${k}</span><div><b>${f(P[k])}</b></div>${chg(k)}</button>`).join('');
+const m=Object.keys(SH).sort((a,b)=>P[b]/open[b]-P[a]/open[a]);$('mv').innerHTML='<h2>Top gainers</h2>'+m.slice(0,3).map(row).join('')+'<h2>Top losers</h2>'+m.slice(-3).reverse().map(row).join('')}};
+trade=function(s){baseTrade(s);$('qty').insertAdjacentHTML('beforebegin','<div id="tc"></div><p class="m" id="est"></p>');$('qty').oninput=detail;detail()};
+function detail(){if(!T||!$('tc'))return;const a=SH[T],lot=LOT[T.replace(/ \d+ (CE|PE)$/,'')]||1;
+$('tc').innerHTML=a?line(a,'ch',360,130)+`<div class="row m"><span>Low ₹${f(Math.min(...a))}</span><span>High ₹${f(Math.max(...a))}</span></div>`:'';
+$('est').textContent='Order value ₹'+f(px(T)*lot*(+$('qty').value||0))+' + ₹20 brokerage. Balance ₹'+f(D.bal)}
+order=function(side,lot){const n=D.orders.length,s=T;baseOrder(side,lot);if(D.orders.length==n)return;const o=D.orders[0];$('toast').style.display='none';
+sheet(`<div style="text-align:center"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="var(--g)"/><path d="M19 33l9 9 17-19" fill="none" stroke="#fff" stroke-width="5"/></svg><h1>Order executed</h1><p>${side} ${o.q} ${s} at ₹${f(o.p)}</p></div><button class="btn" onclick="close_();tab='port';ptab='pos';render()">View position</button>`)};
+setInterval(()=>{for(const k in SH){SH[k].push(P[k]);SH[k].shift()}detail()},1500);
+document.body.insertAdjacentHTML('beforeend',`<div id="splash">${logo}</div>`);
+setTimeout(()=>{$('splash').style.opacity=0;setTimeout(()=>$('splash').remove(),400)},1200);
+
+const HUE={RELIANCE:215,TCS:265,HDFCBANK:232,INFY:197,ICICIBANK:22,SBIN:205,ITC:145,TATASTEEL:185,BHARTIARTL:355,WIPRO:285,MARUTI:240,SUNPHARMA:32,ADANIENT:320};
+function badge(s){return `<span class="av" style="background:hsl(${HUE[s]} 55% 38%);color:#fff;border-radius:10px">${s.slice(0,2)}</span>`}
+function exec(s,side,q,p){const x=D.pos[s]||{q:0,avg:0,real:0},val=q*p,fee=20;
+if(side=='BUY'){if(val+fee>D.bal)return 'Low balance. Please add funds';x.avg=(x.avg*x.q+val)/(x.q+q);x.q+=q;D.bal-=val+fee}
+else{if(q>x.q)return 'You only hold quantity: '+x.q+'';if(D.bal+val<fee)return 'Low balance';x.real+=(p-x.avg)*q;x.q-=q;D.bal+=val-fee}
+D.pos[s]=x;D.orders.unshift({s,side,q,p,t:new Date().toLocaleString('en-IN')});D.ledger.unshift([side+' '+s,side=='BUY'?-val:val],['Brokerage',-fee]);save()}
+order=function(side,lot){const n=+v('qty'),lim=+v('lim'),s=T;if(!Number.isInteger(n)||n<1||lim<0)return toast('Enter a valid quantity and price');
+const q=n*lot,p=+px(s).toFixed(2);
+if(lim&&(side=='BUY'?p>lim:p<lim)){(D.pend=D.pend||[]).push({s,side,q,lim});save();close_();render();return toast('Limit order is pending')}
+const err=exec(s,side,q,p);if(err)return toast(err);render();
+sheet(`<div style="text-align:center"><svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="var(--g)"/><path d="M19 33l9 9 17-19" fill="none" stroke="#fff" stroke-width="5"/></svg><h1>Order executed</h1><p>${side} ${q} ${s} at ₹${f(p)}</p></div>`);T=null};
+const t2=trade;trade=function(s){t2(s);const fav=(D.fav||[]).includes(s);
+$('qty').insertAdjacentHTML('afterend',`<input id="lim" type="number" placeholder="Limit price (leave empty for market price)">`);
+$('sheet').lastElementChild.insertAdjacentHTML('beforebegin',`${SH[s]?`<button class="btn alt" onclick="star('${s}',this)">${fav?'Remove from My list':'Add to My list'}</button>`:''}<input id="al" type="number" placeholder="Alert price"><button class="btn alt" onclick="addAlert()">Set price alert</button>`)};
+function star(s,b){D.fav=D.fav||[];const i=D.fav.indexOf(s);i<0?D.fav.push(s):D.fav.splice(i,1);b.textContent=i<0?'Remove from My list':'Add to My list';save();live()}
+function addAlert(){const a=+v('al');if(!(a>0))return toast('Enter an alert price');(D.alerts=D.alerts||[]).push({s:T,a,up:a>px(T)});save();toast('Alert set')}
+function cancel(i){D.pend.splice(i,1);save();live()}
+const l2=live;live=function(){l2();if(tab=='port'&&ptab=='ord'&&$('live')&&(D.pend||[]).length)$('live').insertAdjacentHTML('afterbegin','<h2>Pending orders</h2>'+D.pend.map((o,i)=>`<div class="card row"><span><b>${o.side} ${o.s}</b><div class="m">${o.q} at limit ₹${f(o.lim)}</div></span><button class="b s" onclick="cancel(${i})">Cancel</button></div>`).join(''))};
+setInterval(()=>{if($('nav').hidden)return;
+D.pend=(D.pend||[]).filter(o=>{const p=+px(o.s).toFixed(2);if(o.side=='BUY'?p>o.lim:p<o.lim)return true;const err=exec(o.s,o.side,o.q,p);toast(err?'Limit order rejected: '+err:o.s+' limit order executed');return false});
+D.alerts=(D.alerts||[]).filter(a=>{if(a.up?px(a.s)<a.a:px(a.s)>a.a)return true;toast('Alert: '+a.s+' ₹'+f(a.a)+' reached');return false})},1500);
+
+const IPOS=[['Aarav Green Energy',142,100],['Nimbus Foods',310,45],['Kavach Robotics',86,170]];
+const QA=[['Add funds','M12 5v14M5 12h14','page(0)'],['Withdraw','M12 19V5M6 11l6-6 6 6','page(1)'],['IPO','M4 20V10M12 20V4M20 20v-7','ipo()'],['SIP calc','M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2','sip()']];
+const r3=render;render=function(){r3();const a=$('app');
+if(tab=='home'){const c=$('ix').nextElementSibling;c.outerHTML=`<div class="qa">${QA.map(q=>`<button onclick="${q[2]}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="${q[1]}"/></svg>${q[0]}</button>`).join('')}</div>`;$('ix').insertAdjacentHTML('beforebegin','<div class="hero" id="hero"></div>');hero()}
+if(tab=='acct')a.querySelector('.list').insertAdjacentHTML('beforeend',[['IPO','ipo()'],['SIP calculator','sip()'],['Switch light / dark mode','theme()']].map(x=>`<button class="row" onclick="${x[1]}"><span>${x[0]}</span><span>›</span></button>`).join(''))};
+function hero(){const e=$('hero');if(!e)return;let inv=0,cur=0;for(const[s,x]of Object.entries(D.pos)){inv+=x.q*x.avg;cur+=x.q*px(s)}const pl=cur-inv;
+e.innerHTML=`<span class="m">Portfolio value</span><b class="big">₹${f(cur)}</b><div class="row"><span><span class="m">Invested</span><div>₹${f(inv)}</div></span><span><span class="m">Open P&amp;L</span><div style="color:${pl<0?'#ff8d84':'#2bd39b'}">${pl<0?'−':'+'}₹${f(Math.abs(pl))}</div></span><span class="right"><span class="m">Cash</span><div>₹${f(D.bal)}</div></span></div>`}
+const l3=live;live=function(){l3();hero()};
+function ipo(){D.ipo=D.ipo||[];sheet('<h2 style="margin:0">Open IPOs</h2><p class="m">Demo companies. Amount is blocked from your balance.</p>'+IPOS.map((x,i)=>`<div class="card row"><span><b>${x[0]}</b><div class="m">₹${x[1]} × ${x[2]} = ₹${f(x[1]*x[2])}</div></span><button class="b ${D.ipo.includes(i)?'s':''}" onclick="applyIpo(${i})">${D.ipo.includes(i)?'Cancel':'Apply'}</button></div>`).join(''))}
+function applyIpo(i){const x=IPOS[i],amt=x[1]*x[2],on=D.ipo.includes(i);if(!on&&amt>D.bal)return toast('Low balance. Please add funds');
+if(on)D.ipo.splice(D.ipo.indexOf(i),1);else D.ipo.push(i);D.bal+=on?amt:-amt;D.ledger.unshift([(on?'IPO refund ':'IPO application ')+x[0],on?amt:-amt]);save();render();ipo();toast(on?'Application cancelled':'IPO application submitted')}
+function sip(){sheet(`<h2 style="margin:0">SIP calculator</h2><p class="m">Monthly amount (₹)</p><input id="sa" type="number" value="5000" oninput="calc()"><p class="m">Expected yearly return (%)</p><input id="sr" type="number" value="12" oninput="calc()"><p class="m">Years</p><input id="sy" type="number" value="10" oninput="calc()"><div class="card" id="so"></div>`);calc()}
+function calc(){const a=+v('sa'),r=+v('sr')/1200,n=+v('sy')*12;if(!(a>0&&n>0&&n<=600&&r>=0&&r<1)){$('so').textContent='Enter valid values (up to 50 years).';return}
+const t=r?a*((1+r)**n-1)/r*(1+r):a*n;$('so').innerHTML=`<div class="row"><span>Invested</span><b>₹${f(a*n)}</b></div><div class="row"><span>Estimated value</span><b class="up">₹${f(t)}</b></div><p class="m">An estimate, not a guaranteed return.</p>`}
+function theme(){const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark'}
+login();
+</script></body></html>
